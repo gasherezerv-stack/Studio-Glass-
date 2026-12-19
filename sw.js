@@ -1,5 +1,5 @@
 // Bump this version string on every deploy to force clients to pick up new files.
-const CACHE = 'studioglass-v7';
+const CACHE = 'studioglass-v8';
 const ASSETS = [
   './',
   './index.html',

@@ -444,7 +444,7 @@ $('createBtn').addEventListener('click', () => {
   doc.setTextColor(...muted);
   doc.text(todayStr(), tableX+tableW, footerY, {align:'right'});
   doc.text('Стр. 1 из 1', tableX+tableW, footerY+19, {align:'right'});
-  doc.text('Создано в gashe', tableX+tableW, footerY+37, {align:'right'});
+  doc.text('by gashe', tableX+tableW, footerY+37, {align:'right'});
 
   const filename = `KP_StudioGlass_${Date.now()}.pdf`;
   const blob = doc.output('blob');
