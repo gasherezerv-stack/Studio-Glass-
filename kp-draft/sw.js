@@ -1,6 +1,6 @@
 // Service worker для офлайн-работы приложения «Замер + КП».
-// Версию меняем при каждом деплое, чтобы клиенты подхватили новые файлы.
-const CACHE = 'studioglass-kp-v1';
+// Стратегия network-first: онлайн всегда берём свежие файлы, офлайн — из кэша.
+const CACHE = 'studioglass-kp-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -32,32 +32,19 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const req = e.request;
-
-  // Навигация: сначала сеть, при отсутствии сети — сохранённый index.html.
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
-    );
-    return;
-  }
-
-  // Остальные файлы: сначала кэш, затем сеть (и кладём в кэш).
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(cached => {
-      if (cached) return cached;
-      return fetch(req).then(res => {
-        if (res && res.status === 200 && res.type === 'basic') {
+    fetch(req)
+      .then(res => {
+        if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      });
-    })
+      })
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then(r =>
+          r || (req.mode === 'navigate' ? caches.match('./index.html', { ignoreSearch: true }) : undefined)
+        )
+      )
   );
 });
