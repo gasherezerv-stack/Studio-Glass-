@@ -904,7 +904,10 @@ async function send(kind){
   try{
     const file=new File([blob],name,{type:blob.type});
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:'Замер — ' + brandInfo().name}); return;
+      await navigator.share({files:[file],title:'Чертёж — ' + brandInfo().name});
+      const st0=document.getElementById('statusMsg');
+      if(st0) st0.textContent = kind==='png' ? 'Чертёж готов. В меню «Поделиться» выберите WhatsApp и чат цеха.' : 'PDF готов.';
+      return;
     }
   }catch(err){ if(err && err.name==='AbortError') return; }
   download(blob,name);
