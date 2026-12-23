@@ -106,7 +106,7 @@
   </div>
   <div class="grid2">
     <div><label>Цвет фурнитуры</label>
-      <select id="hcolor"><option>Хром</option><option>Черный</option><option>Черный матовый</option><option>Золото</option><option>Латунь</option></select></div>
+      <select id="hcolor"><option>Хром</option><option>Черный</option><option>Золото</option><option>Золото мат</option><option>Графит</option></select></div>
     <div><label>Ручка</label>
       <select id="handle"><option>Скоба</option><option>Вертикальная</option><option>Кнопка</option><option>Шайба</option><option>Без ручки</option></select></div>
   </div>
@@ -170,6 +170,21 @@ const PRESETS = [
     s.pe={a:600,door:700,b:600,hinge:'L',dir:'out'}; }}
 ];
 
+/* Цены фурнитуры системы G по цвету */
+const HW_G = { 'Хром':55000, 'Черный':55000, 'Золото':70000, 'Золото мат':70000, 'Графит':70000 };
+const HCOLORS = Object.keys(HW_G);
+const HW_FRAMELESS_PLACEHOLDER = 45000; // временно, до цен по осевой
+function applyHardwarePrice(forceFrameless){
+  if(state.system === 'g'){
+    const p = HW_G[state.f.hcolor];
+    if(p) state.f.hardwareCost = p;
+  } else if(forceFrameless){
+    state.f.hardwareCost = HW_FRAMELESS_PLACEHOLDER;
+  }
+  const el = document.getElementById('hardwareCost');
+  if(el) el.value = state.f.hardwareCost;
+}
+
 let state = DEF();
 try{
   const sv = JSON.parse(localStorage.getItem(KEY));
@@ -179,6 +194,10 @@ try{
     state.f = Object.assign(DEF().f, sv.f||{});
   }
 }catch(e){}
+if(!HCOLORS.includes(state.f.hcolor)){
+  state.f.hcolor = state.f.hcolor === 'Черный матовый' ? 'Черный' : (state.f.hcolor === 'Латунь' ? 'Золото' : 'Черный');
+}
+applyHardwarePrice(false);
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 /* ---------- Расчёт сторон ---------- */
@@ -381,7 +400,7 @@ document.querySelectorAll('#typeBox button').forEach(b=>b.addEventListener('clic
 }));
 document.querySelectorAll('#sysBox button').forEach(b=>b.addEventListener('click',()=>{
   if(state.type==='penta') return;
-  state.system=b.dataset.sys; save(); render(); draw();
+  state.system=b.dataset.sys; applyHardwarePrice(true); save(); render(); draw();
 }));
 $('H').addEventListener('input',()=>{ state.H=parseFloat($('H').value)||0; save(); draw(); });
 document.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{
@@ -391,13 +410,14 @@ $('side').addEventListener('change',()=>{ state.side=$('side').value; save(); dr
 $('bars').addEventListener('change',()=>{ state.bars=$('bars').value; save(); draw(); });
 ['client','address','thick','gcolor','hcolor','handle','notes','pricePerM2','hardwareCost','workCost'].forEach(id=>{
   $(id).value = state.f[id];
-  const h=()=>{ state.f[id]=$(id).value; save(); draw(); };
+  const h=()=>{ state.f[id]=$(id).value; if(id==='hcolor') applyHardwarePrice(false); save(); draw(); };
   $(id).addEventListener('input',h); $(id).addEventListener('change',h);
 });
 $('presets').innerHTML = PRESETS.map((p,i)=>`<button data-i="${i}">${p.name}<small>${p.sub}</small></button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   PRESETS[+b.dataset.i].set(state);
+  applyHardwarePrice(true);
   save(); render(); draw();
 });
 
