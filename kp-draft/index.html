@@ -170,17 +170,14 @@ const PRESETS = [
     s.pe={a:600,door:700,b:600,hinge:'L',dir:'out'}; }}
 ];
 
-/* Цены фурнитуры системы G по цвету */
-const HW_G = { 'Хром':55000, 'Черный':55000, 'Золото':70000, 'Золото мат':70000, 'Графит':70000 };
+/* Цены фурнитуры по системам и цветам */
+const HW_G  = { 'Хром':55000, 'Черный':55000, 'Золото':70000, 'Золото мат':70000, 'Графит':70000 };
+const HW_OS = { 'Хром':35000, 'Черный':35000, 'Золото':40000, 'Золото мат':40000, 'Графит':40000 };
 const HCOLORS = Object.keys(HW_G);
-const HW_FRAMELESS_PLACEHOLDER = 45000; // временно, до цен по осевой
-function applyHardwarePrice(forceFrameless){
-  if(state.system === 'g'){
-    const p = HW_G[state.f.hcolor];
-    if(p) state.f.hardwareCost = p;
-  } else if(forceFrameless){
-    state.f.hardwareCost = HW_FRAMELESS_PLACEHOLDER;
-  }
+function applyHardwarePrice(){
+  const table = state.system === 'g' ? HW_G : HW_OS;
+  const p = table[state.f.hcolor];
+  if(p) state.f.hardwareCost = p;
   const el = document.getElementById('hardwareCost');
   if(el) el.value = state.f.hardwareCost;
 }
