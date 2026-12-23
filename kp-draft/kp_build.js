@@ -269,6 +269,7 @@ window.addEventListener('load', () => {
         const pm = location.search.match(/[?&]preset=(\d+)/);
         if(pm && typeof PRESETS !== 'undefined'){
           PRESETS[+pm[1]].set(state);
+          if(typeof applyHardwarePrice === 'function') applyHardwarePrice(true);
           if(typeof render === 'function') render();
           if(typeof draw === 'function') draw();
         }
