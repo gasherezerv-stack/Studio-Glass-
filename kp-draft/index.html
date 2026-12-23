@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A36A0">
+<title>StudioGlass — Замер и КП</title>
+<link rel="manifest" href="manifest.json">
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="fonts.js"></script>
+<style>
+  :root{--bg:#0A36A0;--card:#1046C2;--inp:#1A55D6;--border:#5C8DF5;--cream:#FFFFFF;--muted:#C2D6FF;--gold:#E0922A;--red:#E2827A;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;padding:24px 18px 60px}
+  .wrap{max-width:560px;margin:0 auto}
+  .eyebrow{letter-spacing:6px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  h1{font-family:Georgia,serif;font-size:34px;line-height:1.1;margin:0 0 18px}
+  .sec{letter-spacing:3px;font-size:12px;font-weight:700;text-transform:uppercase;margin:26px 0 10px}
+  label{display:block;font-size:13px;font-weight:700;margin:0 0 6px;color:var(--muted)}
+  input,select,textarea{width:100%;background:var(--inp);border:1.5px solid var(--border);color:var(--cream);font-size:18px;font-weight:600;padding:13px 14px;border-radius:12px;outline:none;font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .presets button{background:var(--card);color:var(--cream);border:1.5px solid var(--border);border-radius:12px;padding:12px 8px;font-size:14px;font-weight:700;line-height:1.25}
+  .presets button:active{border-color:var(--gold)}
+  .presets button small{display:block;color:var(--muted);font-weight:600;font-size:11px;margin-top:2px}
+  .seg{display:grid;gap:0;border:1.5px solid var(--border);border-radius:14px;overflow:hidden}
+  .seg.c2{grid-template-columns:1fr 1fr}
+  .seg.c3{grid-template-columns:1fr 1fr 1fr}
+  .seg button{background:var(--card);color:var(--muted);border:none;padding:15px 6px;font-size:15px;font-weight:800}
+  .seg button.on{background:var(--gold);color:#1A1208}
+  .seg.lock button:not(.on){opacity:.35}
+  .card{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+  .chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:16px}
+  .x{background:none;border:none;color:var(--red);font-size:20px;padding:4px 8px}
+  .add{width:100%;background:transparent;border:1.5px dashed var(--gold);color:var(--gold);border-radius:14px;padding:14px;font-size:16px;font-weight:700}
+  .chips{display:flex;gap:10px;margin-top:10px}
+  .chips button{flex:1;background:var(--card);color:var(--cream);border:1.5px solid var(--border);border-radius:12px;padding:11px;font-size:15px;font-weight:700}
+  .calc{margin-top:12px;font-size:15px;color:var(--muted)}
+  .calc b{color:var(--gold);font-size:18px}
+  .note{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.4}
+  .warn{background:#3A2220;border:1.5px solid var(--red);color:#F3C9C4;border-radius:12px;padding:12px 14px;margin:14px 0;font-size:14px;line-height:1.45}
+  canvas{width:100%;height:auto;background:#fff;border-radius:14px;display:block}
+  .cta{width:100%;margin-top:14px;background:var(--gold);color:#1A1208;border:none;padding:18px;font-size:16px;font-weight:800;letter-spacing:1px;border-radius:14px}
+  .cta.alt{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
+  .dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .dl button{background:transparent;color:var(--cream);border:1.5px solid var(--border);border-radius:14px;padding:14px;font-size:14px;font-weight:700}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow" id="eyebrow">STUDIOGLASS</div>
+  <h1>Замер душевой<br>кабины</h1>
+
+  <div class="presets" id="presets"></div>
+
+  <div class="sec">Тип кабины</div>
+  <div class="seg c3" id="typeBox">
+    <button data-type="straight">Прямая</button>
+    <button data-type="corner">Угловая</button>
+    <button data-type="penta">5-угольная</button>
+  </div>
+
+  <div class="sec">Система</div>
+  <div class="seg c2" id="sysBox">
+    <button data-sys="frameless">Осевая</button>
+    <button data-sys="g">Система G</button>
+  </div>
+  <p class="note" id="sysNote"></p>
+
+  <div class="sec">Высота от поддона, мм</div>
+  <input id="H" type="number" inputmode="numeric">
+  <div class="chips"><button data-h="2000">2000</button><button data-h="2200">2200</button></div>
+
+  <div id="sideBox" class="hide">
+    <div class="sec">Где боковое стекло Б</div>
+    <p class="note" style="margin:0 0 10px">Встаньте лицом ко входу (сторона А). Боковое стекло Б справа или слева от вас?</p>
+    <select id="side"><option value="R">Справа</option><option value="L">Слева</option></select>
+  </div>
+
+  <div id="editors"></div>
+
+  <div id="barsBox">
+    <div class="sec">Штанги (верхняя и нижняя)</div>
+    <select id="bars">
+      <option value="straight">Прямые</option>
+      <option value="one_right">Угловые 90° (изгиб справа)</option>
+      <option value="one_left">Угловые 90° (изгиб слева)</option>
+      <option value="both">Изгиб с двух сторон (5-угольная)</option>
+      <option value="none">Без штанг</option>
+    </select>
+  </div>
+
+  <div class="sec">Данные заказа</div>
+  <label>Клиент</label><input id="client" placeholder="Имя">
+  <div style="height:10px"></div>
+  <label>Адрес</label><input id="address" placeholder="Улица, дом, кв.">
+  <div class="grid2">
+    <div><label>Толщина, мм</label>
+      <select id="thick"><option>6</option><option>8</option><option>10</option></select></div>
+    <div><label>Стекло</label>
+      <select id="gcolor"><option>Прозрачное</option><option>Матовое</option><option>Рифлёное</option><option>Бронза</option><option>Графит</option><option>Матовые полосы</option></select></div>
+  </div>
+  <div class="grid2">
+    <div><label>Цвет фурнитуры</label>
+      <select id="hcolor"><option>Хром</option><option>Черный</option><option>Черный матовый</option><option>Золото</option><option>Латунь</option></select></div>
+    <div><label>Ручка</label>
+      <select id="handle"><option>Скоба</option><option>Вертикальная</option><option>Кнопка</option><option>Шайба</option><option>Без ручки</option></select></div>
+  </div>
+  <div style="height:10px"></div>
+  <label>Заметки (вырезы, уклон пола, розетки…)</label>
+  <textarea id="notes"></textarea>
+
+  <div class="sec">Коммерческое предложение</div>
+  <div class="grid2">
+    <div><label>Цена стекла, ₸/м²</label><input id="pricePerM2" type="number" inputmode="numeric"></div>
+    <div><label>Фурнитура, ₸</label><input id="hardwareCost" type="number" inputmode="numeric"></div>
+  </div>
+  <div style="margin-top:10px"><label>Работа, ₸</label><input id="workCost" type="number" inputmode="numeric"></div>
+  <div class="calc" id="kpCalc"></div>
+
+  <div class="sec">Чертёж</div>
+  <div id="warn" class="warn hide"></div>
+  <canvas id="cv" width="1600" height="900"></canvas>
+
+  <button class="cta" id="makeKP">СОЗДАТЬ КП (2 СТРАНИЦЫ)</button>
+  <button class="cta" id="shareImg">ОТПРАВИТЬ ЧЕРТЁЖ В ЦЕХ</button>
+  <div class="hint">Откроется меню «Поделиться» — выберите WhatsApp и чат. На компьютере файл скачается в «Загрузки».</div>
+</div>
+
+<script src="brands.js"></script>
+<script src="kp_build.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const SQ2 = Math.SQRT2;
+const KEY = 'zamer_v3';
+const FONT = 'Arial, Helvetica, sans-serif';
+const W = 1600;
+
+const P = (type,w,hinge,dir,slide) => ({type,w,hinge:hinge||'L',dir:dir||'out',slide:slide||'R'});
+const DEF = () => ({
+  type:'straight', system:'g', H:2000, side:'R', bars:'straight',
+  fa:[P('fix',400),P('swing',800,'L')], fb:[P('fix',900)],
+  ga:{total:2400,hasDoor:true,door:1200,left:1200,slide:'L'},
+  gb:{total:900,hasDoor:false,door:450,left:0,slide:'R'},
+  pe:{a:600,door:700,b:600,hinge:'L',dir:'out'},
+  f:{client:'',address:'',thick:'8',gcolor:'Прозрачное',hcolor:'Черный',handle:'Скоба',notes:'',pricePerM2:24000,hardwareCost:45000,workCost:16400}
+});
+
+const PRESETS = [
+  {name:'Угловая, дверь + глухой', sub:'осевая', set:s=>{
+    s.type='corner'; s.system='frameless'; s.side='R'; s.bars='straight';
+    s.fa=[P('fix',400),P('swing',800,'L','out')]; s.fb=[P('fix',900)]; }},
+  {name:'Ниша, дверь едет вправо', sub:'система G', set:s=>{
+    s.type='straight'; s.system='g';
+    s.ga={total:2700,hasDoor:true,door:900,left:400,slide:'R'}; }},
+  {name:'Прямая раздвижная', sub:'система G', set:s=>{
+    s.type='straight'; s.system='g';
+    s.ga={total:1400,hasDoor:true,door:700,left:0,slide:'R'}; }},
+  {name:'Угловая раздвижная', sub:'система G', set:s=>{
+    s.type='corner'; s.system='g'; s.side='R';
+    s.ga={total:900,hasDoor:true,door:450,left:0,slide:'R'};
+    s.gb={total:900,hasDoor:true,door:450,left:0,slide:'R'}; }},
+  {name:'Пятиугольная', sub:'осевая', set:s=>{
+    s.type='penta'; s.system='frameless'; s.bars='both';
+    s.pe={a:600,door:700,b:600,hinge:'L',dir:'out'}; }}
+];
+
+let state = DEF();
+try{
+  const sv = JSON.parse(localStorage.getItem(KEY));
+  if(sv && typeof sv==='object'){
+    const d = DEF();
+    state = Object.assign(d, sv);
+    state.f = Object.assign(DEF().f, sv.f||{});
+  }
+}catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+/* ---------- Расчёт сторон ---------- */
+function gMetrics(g){
+  const total = +g.total||0;
+  const door  = +g.door||0;
+  const left  = +g.left||0;
+  const rem   = total - door - left;
+  const right = Math.max(0, rem);
+  let slide = g.slide === 'L' ? 'L' : 'R';
+  let locked = false;
+  // Если глухой только с одной стороны — дверь может катиться только к нему.
+  if(door > 0){
+    if(right <= 0 && left > 0){ slide = 'L'; locked = true; }
+    else if(left <= 0 && right > 0){ slide = 'R'; locked = true; }
+  }
+  return {total, door, left, rem, right, slide, locked};
+}
+function sideData(which){
+  const warn=[];
+  const lab = state.type==='corner' ? `Сторона ${which}: ` : '';
+  if(state.system==='g'){
+    const g = which==='A' ? state.ga : state.gb;
+    const total = +g.total||0;
+    const hasDoor = state.type==='corner' ? g.hasDoor : true;
+    if(!hasDoor) return {panels: total>0?[P('fix',total)]:[], total, warn, right:0, left:total, fixed:total, door:0, hasDoor:false, slide:null, locked:false, cornerAuto: state.type==='corner'};
+    const door = +g.door||0;
+    if(state.type==='corner'){
+      // Угловая система G: дверь у угла, глухой — у стены; дверь катится от угла.
+      const fixed = Math.max(0, total - door);
+      if(door > total) warn.push(`${lab}дверь шире общей ширины на ${door-total} мм.`);
+      const slide = which==='A' ? 'L' : 'R';
+      const panels=[];
+      if(which==='A'){
+        if(fixed>0) panels.push(P('fix',fixed));
+        if(door>0) panels.push(P('slide',door,'L','out',slide));
+      }else{
+        if(door>0) panels.push(P('slide',door,'L','out',slide));
+        if(fixed>0) panels.push(P('fix',fixed));
+      }
+      return {panels, total:panels.reduce((a,p)=>a+p.w,0), warn, right: which==='A'?0:fixed, left: which==='A'?fixed:0, fixed, door, hasDoor:true, slide, locked:true, cornerAuto:true};
+    }
+    const gm = gMetrics(g);
+    const left=gm.left, right=gm.right;
+    if(gm.rem<0) warn.push(`${lab}дверь и левый глухой шире общей ширины на ${-gm.rem} мм.`);
+    if(door>0 && left===0 && right===0) warn.push(`${lab}дверь занимает всю ширину — нужен глухой хотя бы с одной стороны.`);
+    const panels=[];
+    if(left>0) panels.push(P('fix',left));
+    if(door>0) panels.push(P('slide',door,'L','out',gm.slide));
+    if(right>0) panels.push(P('fix',right));
+    return {panels, total:panels.reduce((a,p)=>a+p.w,0), warn, right, left, fixed:0, door, hasDoor:true, slide:gm.slide, locked:gm.locked, cornerAuto:false};
+  }
+  const arr=(which==='A'?state.fa:state.fb).filter(p=>p.w>0);
+  return {panels:arr, total:arr.reduce((a,p)=>a+p.w,0), warn, right:0, hasDoor:true, cornerAuto:false};
+}
+function compute(){
+  const s=state, r={warn:[]};
+  if(s.type==='penta'){
+    const pe=s.pe;
+    r.ok = pe.a>0 && pe.b>0 && pe.door>0;
+    if(!r.ok) r.warn.push('Введите ширину стекла А, стекла Б и двери.');
+    r.xa = pe.a + pe.door/SQ2; r.yb = pe.b + pe.door/SQ2;
+    return r;
+  }
+  r.A=sideData('A'); r.warn.push(...r.A.warn);
+  r.ok = r.A.panels.length>0;
+  if(s.type==='corner'){
+    r.B=sideData('B'); r.warn.push(...r.B.warn);
+    r.ok = r.ok && r.B.panels.length>0;
+  }
+  if(!(s.H>0)) { r.ok=false; r.warn.push('Введите высоту.'); }
+  return r;
+}
+
+/* ---------- Интерфейс ---------- */
+const opt = (v,cur,t) => `<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`;
+
+function listEditor(w){
+  const key = w==='A'?'fa':'fb', arr = state[key];
+  const title = state.type==='corner'
+    ? `Сторона ${w} (${w==='A'?'входная':'боковая'}): стёкла слева направо`
+    : 'Стёкла слева направо (вид снаружи)';
+  let h = `<div class="sec">${title}</div>`;
+  arr.forEach((p,i)=>{
+    h += `<div class="card">
+      <div class="chead"><b>Стекло ${i+1}</b>${arr.length>1?`<button class="x" data-act="del" data-key="${key}" data-i="${i}">✕</button>`:''}</div>
+      <select data-p="${key}.${i}.type">${opt('fix',p.type,'Глухой')}${opt('swing',p.type,'Распашная дверь')}</select>
+      <div class="grid2"><div><label>Ширина, мм</label><input type="number" inputmode="numeric" data-p="${key}.${i}.w" value="${p.w||''}"></div><div></div></div>
+      ${p.type==='swing'?`<div class="grid2">
+        <div><label>Сторона петель</label><select data-p="${key}.${i}.hinge">${opt('L',p.hinge,'Слева')}${opt('R',p.hinge,'Справа')}</select></div>
+        <div><label>Открывание</label><select data-p="${key}.${i}.dir">${opt('out',p.dir,'Наружу')}${opt('in',p.dir,'Внутрь')}</select></div>
+      </div>`:''}
+    </div>`;
+  });
+  h += `<button class="add" data-act="add" data-key="${key}">+ Добавить стекло</button>`;
+  return h;
+}
+function gEditor(w){
+  const key = w==='A'?'ga':'gb', g = state[key], corner = state.type==='corner';
+  const gm = gMetrics(g);
+  const fixedCorner = Math.max(0, (+g.total||0) - (+g.door||0));
+  const title = corner ? `Сторона ${w} (${w==='A'?'входная':'боковая'}): система G` : 'Система G: проём и дверь';
+  let h = `<div class="sec">${title}</div><div class="card">`;
+  if(corner) h += `<label>Дверь на этой стороне</label>
+    <select data-p="${key}.hasDoor" data-t="bool">${opt('1',g.hasDoor?'1':'0','Есть, раздвижная')}${opt('0',g.hasDoor?'1':'0','Нет, просто стекло')}</select>
+    <div style="height:10px"></div>`;
+  h += `<label>Общая ширина, мм</label><input type="number" inputmode="numeric" data-p="${key}.total" value="${g.total||''}">`;
+  if(corner){
+    if(g.hasDoor){
+      h += `<div class="grid2">
+        <div><label>Ширина двери, мм</label><input type="number" inputmode="numeric" data-p="${key}.door" value="${g.door||''}"></div>
+        <div><label>Глухой у стены, мм</label><div class="calc"><b id="rf_${w}">${fixedCorner} мм</b></div></div>
+      </div>
+      <div class="note" id="slideHint_${w}">Дверь у угла, катится ${w==='A'?'влево':'вправо'} (от угла).</div>`;
+    } else {
+      h += `<div class="calc">Глухое стекло: <b>${Math.max(0,+g.total||0)} мм</b></div>`;
+    }
+  } else {
+    h += `<div class="grid2">
+      <div><label>Ширина двери, мм</label><input type="number" inputmode="numeric" data-p="${key}.door" value="${g.door||''}"></div>
+      <div><label>Левый глухой, мм (0 если нет)</label><input type="number" inputmode="numeric" data-p="${key}.left" value="${g.left===0?'0':(g.left||'')}"></div>
+    </div>
+    <div style="margin-top:10px"><label>Куда катится дверь</label>
+      <select data-p="${key}.slide"${gm.locked?' disabled':''}>${opt('R',gm.slide,'Вправо →')}${opt('L',gm.slide,'← Влево')}</select></div>
+    <div class="calc">Правый глухой: <b id="rf_${w}">…</b> (считается сам)</div>
+    <div class="note" id="slideHint_${w}">${gm.locked ? 'Направление автоматическое: дверь катится к глухому стеклу.' : ((gm.left>0 && gm.right>0) ? 'Дверь между двумя глухими — направление можно выбрать.' : '')}</div>`;
+  }
+  return h + '</div>';
+}
+function pentaEditor(){
+  const pe=state.pe;
+  return `<div class="sec">Пятиугольная: ширина стёкол</div>
+    <p class="note" style="margin:0 0 10px">Смотрим снаружи: стекло А слева от двери, стекло Б справа.</p>
+    <div class="card">
+      <div class="grid2" style="margin-top:0">
+        <div><label>Стекло А, мм</label><input type="number" inputmode="numeric" data-p="pe.a" value="${pe.a||''}"></div>
+        <div><label>Стекло Б, мм</label><input type="number" inputmode="numeric" data-p="pe.b" value="${pe.b||''}"></div>
+      </div>
+      <div style="margin-top:10px"><label>Дверь по диагонали, мм</label><input type="number" inputmode="numeric" data-p="pe.door" value="${pe.door||''}"></div>
+      <div class="grid2">
+        <div><label>Сторона петель</label><select data-p="pe.hinge">${opt('L',pe.hinge,'Слева (у стекла А)')}${opt('R',pe.hinge,'Справа (у стекла Б)')}</select></div>
+        <div><label>Открывание</label><select data-p="pe.dir">${opt('out',pe.dir,'Наружу')}${opt('in',pe.dir,'Внутрь')}</select></div>
+      </div>
+      <div class="calc" id="peCalc"></div>
+    </div>`;
+}
+
+function render(){
+  const s=state;
+  document.querySelectorAll('#typeBox button').forEach(b=>b.classList.toggle('on',b.dataset.type===s.type));
+  document.querySelectorAll('#sysBox button').forEach(b=>b.classList.toggle('on',b.dataset.sys===s.system));
+  $('sysBox').classList.toggle('lock', s.type==='penta');
+  $('sysNote').textContent = s.type==='penta'
+    ? 'Пятиугольная — только осевая.'
+    : (s.system==='frameless'
+      ? 'Осевая: распашная дверь, петли на штангах.'
+      : 'Система G: раздвижная дверь на роликах.');
+  $('sideBox').classList.toggle('hide', s.type!=='corner');
+  $('side').value = s.side;
+  $('H').value = s.H;
+  $('barsBox').classList.toggle('hide', s.system!=='frameless');
+  $('bars').value = s.bars;
+  let h='';
+  if(s.type==='penta') h = pentaEditor();
+  else{
+    h += s.system==='g' ? gEditor('A') : listEditor('A');
+    if(s.type==='corner') h += s.system==='g' ? gEditor('B') : listEditor('B');
+  }
+  $('editors').innerHTML = h;
+}
+
+function setPath(path,val){
+  const k=path.split('.'); let o=state;
+  for(let i=0;i<k.length-1;i++) o=o[k[i]];
+  o[k[k.length-1]] = val;
+}
+$('editors').addEventListener('input',e=>{
+  const t=e.target; if(t.tagName!=='INPUT'||!t.dataset.p) return;
+  setPath(t.dataset.p, parseFloat(t.value)||0);
+  save(); draw();
+});
+$('editors').addEventListener('change',e=>{
+  const t=e.target; if(t.tagName!=='SELECT'||!t.dataset.p) return;
+  setPath(t.dataset.p, t.dataset.t==='bool' ? t.value==='1' : t.value);
+  save(); render(); draw();
+});
+$('editors').addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]'); if(!t) return;
+  const arr=state[t.dataset.key];
+  if(t.dataset.act==='del') arr.splice(+t.dataset.i,1);
+  if(t.dataset.act==='add') arr.push(P('fix',600));
+  save(); render(); draw();
+});
+document.querySelectorAll('#typeBox button').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.type, prev=state.type;
+  state.type=t;
+  if(t==='penta'){ state.system='frameless'; if(state.bars!=='none') state.bars='both'; }
+  else if(prev==='penta' && state.bars==='both') state.bars='straight';
+  save(); render(); draw();
+}));
+document.querySelectorAll('#sysBox button').forEach(b=>b.addEventListener('click',()=>{
+  if(state.type==='penta') return;
+  state.system=b.dataset.sys; save(); render(); draw();
+}));
+$('H').addEventListener('input',()=>{ state.H=parseFloat($('H').value)||0; save(); draw(); });
+document.querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>{
+  state.H=+b.dataset.h; $('H').value=state.H; save(); draw();
+}));
+$('side').addEventListener('change',()=>{ state.side=$('side').value; save(); draw(); });
+$('bars').addEventListener('change',()=>{ state.bars=$('bars').value; save(); draw(); });
+['client','address','thick','gcolor','hcolor','handle','notes','pricePerM2','hardwareCost','workCost'].forEach(id=>{
+  $(id).value = state.f[id];
+  const h=()=>{ state.f[id]=$(id).value; save(); draw(); };
+  $(id).addEventListener('input',h); $(id).addEventListener('change',h);
+});
+$('presets').innerHTML = PRESETS.map((p,i)=>`<button data-i="${i}">${p.name}<small>${p.sub}</small></button>`).join('');
+$('presets').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  PRESETS[+b.dataset.i].set(state);
+  save(); render(); draw();
+});
+
+/* ---------- Примитивы рисования ---------- */
+function arrowHead(ctx,x,y,dx,dy,s){
+  const a=Math.atan2(dy,dx);
+  ctx.beginPath(); ctx.moveTo(x,y);
+  ctx.lineTo(x-s*Math.cos(a-0.4),y-s*Math.sin(a-0.4));
+  ctx.lineTo(x-s*Math.cos(a+0.4),y-s*Math.sin(a+0.4));
+  ctx.closePath(); ctx.fill();
+}
+function dimH(ctx,x1,x2,y,text,fs,below){
+  ctx.strokeStyle='#000'; ctx.fillStyle='#000'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke();
+  [x1,x2].forEach(x=>{ ctx.beginPath(); ctx.moveTo(x,y-16); ctx.lineTo(x,y+16); ctx.stroke(); });
+  ctx.font=`bold ${fs}px ${FONT}`; ctx.textAlign='center';
+  if(below){ ctx.textBaseline='top'; ctx.fillText(text,(x1+x2)/2,y+22); }
+  else { ctx.textBaseline='bottom'; ctx.fillText(text,(x1+x2)/2,y-8); }
+}
+function dimV(ctx,x,y1,y2,text,fs){
+  ctx.strokeStyle='#000'; ctx.fillStyle='#000'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2); ctx.stroke();
+  [y1,y2].forEach(y=>{ ctx.beginPath(); ctx.moveTo(x-16,y); ctx.lineTo(x+16,y); ctx.stroke(); });
+  ctx.save(); ctx.translate(x-10,(y1+y2)/2); ctx.rotate(-Math.PI/2);
+  ctx.font=`bold ${fs}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText(text,0,0); ctx.restore();
+}
+function label(ctx,text,cx,cy,fs,w){
+  ctx.font=`bold ${fs}px ${FONT}`;
+  const tw=Math.min(ctx.measureText(text).width+16,w);
+  ctx.fillStyle='rgba(255,255,255,.9)';
+  ctx.fillRect(cx-tw/2,cy-fs/2-4,tw,fs+8);
+  ctx.fillStyle='#000'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,cx,cy,w-6);
+}
+function wrap(ctx,text,maxW){
+  const out=[];
+  (text||'').split('\n').forEach(par=>{
+    let line='';
+    par.split(' ').forEach(w=>{
+      const t=line?line+' '+w:w;
+      if(ctx.measureText(t).width>maxW && line){ out.push(line); line=w; } else line=t;
+    });
+    out.push(line);
+  });
+  return out;
+}
+function drawHandle(ctx,x,pw,py,ph,edge,kind){
+  if(kind==='Без ручки') return;
+  const ex = edge==='L' ? x+26 : x+pw-26, my=py+ph*0.52, dx = edge==='L'?1:-1;
+  ctx.fillStyle='#222'; ctx.strokeStyle='#222'; ctx.lineCap='round';
+  if(kind==='Кнопка'){ ctx.beginPath(); ctx.arc(ex,my,12,0,Math.PI*2); ctx.fill(); }
+  else if(kind==='Шайба'){
+    ctx.beginPath(); ctx.arc(ex,my,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ex,my,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#222';
+  }
+  else if(kind==='Вертикальная'){
+    ctx.lineWidth=10; ctx.beginPath(); ctx.moveTo(ex,my-ph*0.14); ctx.lineTo(ex,my+ph*0.14); ctx.stroke();
+  }else{
+    const len=Math.min(pw*0.45,110);
+    ctx.lineWidth=10; ctx.beginPath(); ctx.moveTo(ex,my); ctx.lineTo(ex+dx*len,my); ctx.stroke();
+  }
+  ctx.lineCap='butt';
+}
+function drawBars(ctx,x0,dw,py,ph,mode){
+  if(mode==='none') return;
+  const ys=[py-22, py+ph-14];
+  ctx.fillStyle='#555'; ctx.strokeStyle='#222'; ctx.lineWidth=2;
+  ys.forEach(y=>{ ctx.fillRect(x0-12,y,dw+24,10); ctx.strokeRect(x0-12,y,dw+24,10); });
+  const bendR = mode==='one_right'||mode==='both', bendL = mode==='one_left'||mode==='both';
+  ctx.fillStyle='#222';
+  ys.forEach(y=>{
+    if(bendR){ ctx.beginPath(); ctx.arc(x0+dw+12,y+5,11,0,Math.PI*2); ctx.fill(); }
+    if(bendL){ ctx.beginPath(); ctx.arc(x0-12,y+5,11,0,Math.PI*2); ctx.fill(); }
+  });
+  ctx.font=`bold 22px ${FONT}`; ctx.textBaseline='middle';
+  if(bendR){ ctx.textAlign='left'; ctx.fillText('изгиб',x0+dw+28,ys[0]+5); }
+  if(bendL){ ctx.textAlign='right'; ctx.fillText('изгиб',x0-28,ys[0]-14); }
+  ctx.font=`bold 24px ${FONT}`; ctx.textAlign='left'; ctx.textBaseline='bottom';
+  ctx.fillText('ШТАНГИ',x0,ys[0]-8);
+}
+
+/* Фурнитура осевой системы: петли и зажимы крепятся к штангам */
+function drawFramelessHardware(ctx,ps,x0,py,ph,scale){
+  const topBarY = py - 22;       // верхняя штанга (как в drawBars)
+  const botBarY = py + ph - 14;  // нижняя штанга
+  const block = (cx,cy,w,h) => {
+    ctx.fillStyle = '#111'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.fillRect(cx-w/2, cy-h/2, w, h);
+    ctx.strokeRect(cx-w/2, cy-h/2, w, h);
+  };
+  let x = x0;
+  ps.forEach(p => {
+    const pw = p.w * scale;
+    if(state.bars === 'none'){
+      // Без штанг: распашная дверь на стеклянных/настенных петлях
+      if(p.type === 'swing'){
+        const hx = p.hinge === 'R' ? x + pw : x;
+        ctx.fillStyle = '#111';
+        [0.08,0.84].forEach(k => {
+          const bx = p.hinge === 'R' ? hx - 16 : hx;
+          ctx.fillRect(bx, py + ph*k, 16, ph*0.08);
+        });
+      }
+      x += pw; return;
+    }
+    if(p.type === 'fix'){
+      // Зажимы крепления стекла к верхней и нижней штангам
+      const cxs = pw >= 120 ? [x + 18, x + pw - 18] : [x + pw/2];
+      cxs.forEach(cx => {
+        block(cx, topBarY + 5, 18, 18);
+        block(cx, botBarY + 5, 18, 18);
+      });
+    }
+    if(p.type === 'swing'){
+      // Петли на штангах: блоки на верхней и нижней штанге у оси двери
+      const hx = p.hinge === 'R' ? x + pw : x;
+      const bx = p.hinge === 'R' ? hx - 22 : hx;
+      block(bx + 11, topBarY + 5, 22, 26);
+      block(bx + 11, botBarY + 5, 22, 26);
+      // Ось шарнира
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(bx + 11, topBarY + 5, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx + 11, botBarY + 5, 4, 0, Math.PI*2); ctx.fill();
+    }
+    x += pw;
+  });
+}
+
+/* ---------- Вид спереди ---------- */
+function metrics(ps,maxPx){
+  const total=ps.reduce((a,p)=>a+p.w,0);
+  const left=200,right=120,availW=W-left-right;
+  const scale=Math.min(availW/total,maxPx/state.H);
+  return {total,scale,dw:total*scale,ph:state.H*scale,x0:left+(availW-total*scale)/2};
+}
+function elevation(ctx,ps,top,m){
+  const fs=44, py=top, ph=m.ph, x0=m.x0, dw=m.dw, f=state.f;
+  if(state.system==='g'){
+    ctx.fillStyle='#8c8c8c'; ctx.strokeStyle='#444'; ctx.lineWidth=2;
+    ctx.fillRect(x0-8,py-24,dw+16,16); ctx.strokeRect(x0-8,py-24,dw+16,16);
+    ctx.fillStyle='#9a9a9a'; ctx.fillRect(x0-8,py+ph,dw+16,8); ctx.strokeRect(x0-8,py+ph,dw+16,8);
+    ctx.fillStyle='#444'; ctx.font=`bold 24px ${FONT}`; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText('РЕЛЬС СИСТЕМЫ G',x0,py-30);
+  }
+  let x=x0; const overlays=[];
+  ps.forEach(p=>{
+    const pw=p.w*m.scale;
+    ctx.fillStyle='#E4F1F8'; ctx.fillRect(x,py,pw,ph);
+    ctx.strokeStyle='#000'; ctx.lineWidth=5; ctx.strokeRect(x,py,pw,ph);
+    if(p.type==='fix') label(ctx,'ГЛУХОЙ',x+pw/2,py+ph*0.35,38,pw);
+    if(p.type==='swing'){
+      const hx=p.hinge==='R'?x+pw:x, fx=p.hinge==='R'?x:x+pw, my=py+ph/2;
+      ctx.strokeStyle='#000'; ctx.lineWidth=3; ctx.setLineDash(p.dir==='in'?[18,12]:[]);
+      ctx.beginPath(); ctx.moveTo(fx,py); ctx.lineTo(hx,my); ctx.lineTo(fx,py+ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const lx=hx+(fx-hx)*0.62;
+      label(ctx,'ДВЕРЬ',lx,py+ph*0.3,38,pw*0.7);
+      label(ctx,p.dir==='in'?'внутрь':'наружу',lx,py+ph*0.3+52,34,pw*0.7);
+      drawHandle(ctx,x,pw,py,ph,p.hinge==='L'?'R':'L',f.handle);
+    }
+    if(p.type==='slide'){
+      const my=py+ph*0.3, a=pw*0.15, b=pw*0.85;
+      ctx.strokeStyle='#000'; ctx.fillStyle='#000'; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(x+a,my+46); ctx.lineTo(x+b,my+46); ctx.stroke();
+      if(p.slide==='L') arrowHead(ctx,x+a-6,my+46,-1,0,36); else arrowHead(ctx,x+b+6,my+46,1,0,36);
+      label(ctx,'ДВЕРЬ',x+pw/2,my-6,38,pw);
+      drawHandle(ctx,x,pw,py,ph,p.slide==='R'?'L':'R',f.handle);
+      const ox = p.slide==='R' ? x0+dw-pw : x0;
+      if(Math.abs(ox-x)>2) overlays.push({ox,pw});
+    }
+    dimH(ctx,x,x+pw,py+ph+60,String(Math.round(p.w)),fs);
+    x+=pw;
+  });
+  overlays.forEach(({ox,pw})=>{
+    ctx.save(); ctx.strokeStyle='#444'; ctx.lineWidth=3; ctx.setLineDash([16,10]);
+    ctx.strokeRect(ox+6,py+ph*0.55,pw-12,ph*0.4);
+    ctx.restore();
+    label(ctx,'дверь открыта',ox+pw/2,py+ph*0.75,28,pw);
+  });
+  if(state.system==='frameless'){
+    drawBars(ctx,x0,dw,py,ph,state.bars);
+    drawFramelessHardware(ctx,ps,x0,py,ph,m.scale);
+  }
+  dimV(ctx,x0-60,py,py+ph,String(state.H),fs);
+  dimH(ctx,x0,x0+dw,py+ph+140,'Общая ширина: '+Math.round(m.total)+' мм',fs,true);
+}
+
+/* ---------- Вид сверху ---------- */
+function drawSegs(ctx,segs){
+  const line=(a,b,w)=>{ ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); };
+  segs.forEach(({pn,S,E,n})=>{
+    const len=Math.hypot(E.x-S.x,E.y-S.y), u={x:(E.x-S.x)/len,y:(E.y-S.y)/len};
+    ctx.strokeStyle='#000'; ctx.fillStyle='#000'; ctx.setLineDash([]);
+    if(pn.type==='fix') line(S,E,8);
+    if(pn.type==='swing'){
+      const H=pn.hinge==='R'?E:S, F=pn.hinge==='R'?S:E;
+      const l=pn.dir==='in'?{x:-n.x,y:-n.y}:{x:n.x,y:n.y};
+      line(S,E,3);
+      const Lp={x:H.x+l.x*len,y:H.y+l.y*len};
+      line(H,Lp,8);
+      const a0=Math.atan2(F.y-H.y,F.x-H.x), a1=Math.atan2(l.y,l.x);
+      const cross=(F.x-H.x)*l.y-(F.y-H.y)*l.x;
+      ctx.lineWidth=3; ctx.setLineDash(pn.dir==='in'?[14,10]:[]);
+      ctx.beginPath(); ctx.arc(H.x,H.y,len,a0,a1,cross<0); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(H.x,H.y,10,0,Math.PI*2); ctx.fill();
+    }
+    if(pn.type==='slide'){
+      [-6,6].forEach(o=>line({x:S.x+n.x*o,y:S.y+n.y*o},{x:E.x+n.x*o,y:E.y+n.y*o},5));
+      const M={x:(S.x+E.x)/2+n.x*44,y:(S.y+E.y)/2+n.y*44};
+      const a={x:M.x-u.x*len*0.3,y:M.y-u.y*len*0.3}, b={x:M.x+u.x*len*0.3,y:M.y+u.y*len*0.3};
+      line(a,b,5);
+      if(pn.slide==='L') arrowHead(ctx,a.x-u.x*6,a.y-u.y*6,-u.x,-u.y,30);
+      else arrowHead(ctx,b.x+u.x*6,b.y+u.y*6,u.x,u.y,30);
+    }
+  });
+}
+function planCorner(ctx,A,B,side,x0,y0,Aw,Bh,p){
+  const xr=x0+Aw, yb=y0+Bh, T=24;
+  ctx.fillStyle='#c9c9c9';
+  ctx.fillRect(x0-T,y0-T,Aw+2*T,T);
+  if(side==='R') ctx.fillRect(x0-T,y0-T,T,Bh+2*T); else ctx.fillRect(xr,y0-T,T,Bh+2*T);
+  ctx.fillStyle='#666'; ctx.font=`bold 24px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('СТЕНА',x0+Aw/2,y0-T/2);
+  const segs=[]; let c=0;
+  A.forEach(pn=>{ segs.push({pn,S:{x:x0+c*p,y:yb},E:{x:x0+(c+pn.w)*p,y:yb},n:{x:0,y:1}}); c+=pn.w; });
+  c=0;
+  B.forEach(pn=>{
+    if(side==='R') segs.push({pn,S:{x:xr,y:yb-c*p},E:{x:xr,y:yb-(c+pn.w)*p},n:{x:1,y:0}});
+    else segs.push({pn,S:{x:x0,y:y0+c*p},E:{x:x0,y:y0+(c+pn.w)*p},n:{x:-1,y:0}});
+    c+=pn.w;
+  });
+  drawSegs(ctx,segs);
+  ctx.fillStyle='#000'; ctx.font=`bold 56px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('А',x0+Aw/2,yb-50);
+  ctx.fillText('Б',side==='R'?xr-50:x0+50,y0+Bh/2);
+  const fs=44;
+  dimH(ctx,x0,xr,y0-T-46,'А = '+Math.round(Aw/p)+' мм',fs);
+  const bx = side==='R' ? x0-T-60 : xr+T+60+fs;
+  dimV(ctx,bx,y0,yb,'Б = '+Math.round(Bh/p)+' мм',fs);
+}
+function planPenta(ctx,pe,x0,y0,p){
+  const T=24, r=pe.door/SQ2, xa=pe.a+r, yb=pe.b+r;
+  const X=v=>x0+v*p, Y=v=>y0+v*p;
+  ctx.fillStyle='#c9c9c9';
+  ctx.fillRect(x0-T,y0-T,xa*p+2*T,T);
+  ctx.fillRect(x0-T,y0-T,T,yb*p+2*T);
+  ctx.fillStyle='#666'; ctx.font=`bold 24px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('СТЕНА',x0+xa*p/2,y0-T/2);
+  const g0={x:X(0),y:Y(yb)}, g1={x:X(pe.a),y:Y(yb)}, P1={x:X(xa),y:Y(pe.b)}, tp={x:X(xa),y:Y(0)};
+  const h=SQ2/2;
+  const segs=[
+    {pn:P('fix',pe.a),S:g0,E:g1,n:{x:0,y:1}},
+    {pn:{type:'swing',w:pe.door,hinge:pe.hinge,dir:pe.dir},S:g1,E:P1,n:{x:h,y:h}},
+    {pn:P('fix',pe.b),S:P1,E:tp,n:{x:1,y:0}}
+  ];
+  drawSegs(ctx,segs);
+  ctx.fillStyle='#000'; ctx.font=`bold 52px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('А',(g0.x+g1.x)/2,g0.y-46);
+  ctx.fillText('Б',tp.x-46,(P1.y+tp.y)/2);
+  ctx.font=`bold 34px ${FONT}`;
+  ctx.fillText('ДВЕРЬ',(g1.x+P1.x)/2-52,(g1.y+P1.y)/2-52);
+  const fs=44;
+  dimH(ctx,x0,X(xa),y0-T-46,'≈ '+Math.round(xa)+' мм',fs);
+  dimV(ctx,x0-T-60,y0,Y(yb),'≈ '+Math.round(yb)+' мм',fs);
+}
+
+/* ---------- Чертёж целиком ---------- */
+const TYPE_N = {straight:'Прямая кабина',corner:'Угловая кабина',penta:'Пятиугольная кабина'};
+const SYS_N = {frameless:'осевая',g:'система G'};
+const BARS_N = {straight:'прямые',one_right:'угловые 90°, изгиб справа',one_left:'угловые 90°, изгиб слева',both:'изгиб с двух сторон',none:'без штанг'};
+const HINGE_N = {L:'слева',R:'справа'}, DIR_N = {out:'наружу',in:'внутрь'}, SL_N = {R:'вправо',L:'влево'};
+
+function footerLines(info){
+  const s=state, f=s.f, out=[];
+  out.push(`${TYPE_N[s.type]}, ${SYS_N[s.system]}. Высота от поддона: ${s.H} мм.`);
+  out.push(`Стекло: ${f.thick} мм закалённое, ${f.gcolor.toLowerCase()}. Фурнитура: ${f.hcolor.toLowerCase()}. Ручка: ${f.handle.toLowerCase()}.`);
+  if(s.system==='frameless'){
+    out.push(`Штанги: ${BARS_N[s.bars]}.`);
+    if(s.bars!=='none') out.push('Петли двери закреплены на верхней и нижней штангах; стекло крепится к штангам зажимами.');
+  }
+  if(s.type==='penta'){
+    out.push(`Дверь ${s.pe.door} мм: петли ${HINGE_N[s.pe.hinge]}, открывается ${DIR_N[s.pe.dir]}. Длины стен расчётные.`);
+  }else if(s.system==='g'){
+    const sides = s.type==='corner' ? ['A','B'] : ['A'];
+    sides.forEach(w=>{
+      const g = w==='A'?s.ga:s.gb, d=info[w];
+      if(!d.hasDoor) { out.push(`Сторона ${w}: стекло без двери, ${Math.round(d.total)} мм.`); return; }
+      if(d.cornerAuto){
+        const wallTxt = w==='A' ? 'слева' : 'справа';
+        const dirTxt = w==='A' ? 'влево' : 'вправо';
+        out.push(`Сторона ${w}: дверь ${Math.round(d.door)} мм у угла, глухой ${Math.round(d.fixed)} мм у стены ${wallTxt}, катится ${dirTxt} (от угла).`);
+        return;
+      }
+      const pre = s.type==='corner' ? `Сторона ${w}: ` : '';
+      const slideNow = d.slide || g.slide;
+      const t=`${pre}дверь ${g.door} мм катится ${SL_N[slideNow]}, левый глухой ${Math.round(d.left||0)} мм, правый глухой ${Math.round(d.right)} мм.`;
+      out.push(t.charAt(0).toUpperCase()+t.slice(1));
+    });
+  }else{
+    const sides = s.type==='corner' ? ['A','B'] : ['A'];
+    sides.forEach(w=>{
+      info[w].panels.forEach((p,i)=>{
+        if(p.type==='swing'){
+          const pre = s.type==='corner' ? `Сторона ${w}, ` : '';
+          out.push(`${pre}стекло ${i+1}: дверь ${Math.round(p.w)} мм, петли ${HINGE_N[p.hinge]}, открывается ${DIR_N[p.dir]}.`);
+        }
+      });
+    });
+  }
+  out.push('Заметки: '+(f.notes||'—'));
+  return out;
+}
+
+function draw(){
+  const cv=$('cv'), ctx=cv.getContext('2d'), s=state, f=s.f;
+  const info=compute();
+  updateKP();
+  // предупреждения и расчётные поля
+  const wb=$('warn');
+  if(info.warn.length){ wb.innerHTML=info.warn.map(t=>'• '+t).join('<br>'); wb.classList.remove('hide'); }
+  else wb.classList.add('hide');
+  ['A','B'].forEach(w=>{
+    const el=$('rf_'+w);
+    if(el&&info[w]) el.textContent=Math.round(info[w].cornerAuto ? info[w].fixed : info[w].right)+' мм';
+    if(info[w] && info[w].hasDoor && !info[w].cornerAuto){
+      const sel=document.querySelector(`select[data-p="${w==='A'?'ga':'gb'}.slide"]`);
+      if(sel){ sel.value=info[w].slide||'R'; sel.disabled=!!info[w].locked; }
+      const hint=$('slideHint_'+w);
+      if(hint){
+        if(info[w].locked) hint.textContent='Направление автоматическое: дверь катится к глухому стеклу.';
+        else if(info[w].left>0 && info[w].right>0) hint.textContent='Дверь между двумя глухими — направление можно выбрать.';
+        else hint.textContent='';
+      }
+    }
+  });
+  const pc=$('peCalc');
+  if(pc&&info.ok) pc.innerHTML=`Длины стен получаются: <b>≈ ${Math.round(info.xa)}</b> и <b>≈ ${Math.round(info.yb)} мм</b>`;
+
+  if(!info.ok){
+    cv.width=W; cv.height=400; ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,400);
+    ctx.fillStyle='#888'; ctx.font=`40px ${FONT}`; ctx.textAlign='center'; ctx.fillText('Введите размеры',W/2,200);
+    return;
+  }
+  ctx.font=`34px ${FONT}`;
+  const lines=[]; footerLines(info).forEach(t=>lines.push(...wrap(ctx,t,W-120)));
+
+  const L={};
+  if(s.type==='straight'){
+    L.m=metrics(info.A.panels,760); L.top=250; L.bottom=L.top+L.m.ph+140;
+  }else if(s.type==='corner'){
+    const A=info.A.panels,B=info.B.panels;
+    const TA=info.A.total,TB=info.B.total;
+    L.p=Math.min(700/TA,420/TB); L.Aw=TA*L.p; L.Bh=TB*L.p;
+    const outA=Math.max(0,...A.filter(p=>p.type==='swing'&&p.dir==='out').map(p=>p.w*L.p));
+    L.y0=340; L.x0=W/2-L.Aw/2;
+    const planBottom=L.y0+L.Bh+outA+90;
+    L.titleA=planBottom+40; L.topA=L.titleA+90; L.mA=metrics(A,380);
+    L.bottomA=L.topA+L.mA.ph+140;
+    L.titleB=L.bottomA+170; L.topB=L.titleB+90; L.mB=metrics(B,380);
+    L.bottom=L.topB+L.mB.ph+140;
+  }else{
+    const pe=s.pe;
+    L.p=Math.min(800/info.xa,520/info.yb);
+    L.y0=340; L.x0=W/2-info.xa*L.p/2-60;
+    const planBottom=L.y0+info.yb*L.p+(pe.dir==='out'?pe.door*L.p*0.72:0)+70;
+    L.titleA=planBottom+30; L.topA=L.titleA+90;
+    L.pan=[P('fix',pe.a),{type:'swing',w:pe.door,hinge:pe.hinge,dir:pe.dir,slide:'R'},P('fix',pe.b)];
+    L.mA=metrics(L.pan,420);
+    L.bottom=L.topA+L.mA.ph+140;
+  }
+  const footY=L.bottom+130;
+  const H=footY+110+lines.length*44+80;
+  cv.width=W; cv.height=H;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+
+  const BR = brandInfo();
+  ctx.fillStyle=BR.headerBg; ctx.fillRect(0,0,W,120);
+  ctx.fillStyle=BR.headerGold; ctx.font=`bold 48px ${FONT}`; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(BR.name,50,60);
+  ctx.fillStyle=BR.headerText; ctx.font=`32px ${FONT}`; ctx.textAlign='right';
+  ctx.fillText('Чертёж замера, '+new Date().toLocaleDateString('ru-RU'),W-50,60);
+
+  const title=(t,y)=>{ ctx.fillStyle='#000'; ctx.font=`bold 34px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t,W/2,y); };
+  if(s.type==='straight'){
+    title('ВИД СНАРУЖИ, СО СТОРОНЫ ВХОДА',170);
+    elevation(ctx,info.A.panels,L.top,L.m);
+  }else if(s.type==='corner'){
+    title('УГЛОВАЯ КАБИНА · ВИД СВЕРХУ',170);
+    planCorner(ctx,info.A.panels,info.B.panels,s.side,L.x0,L.y0,L.Aw,L.Bh,L.p);
+    title('СТОРОНА А (ВХОДНАЯ) · ВИД СНАРУЖИ',L.titleA+10);
+    elevation(ctx,info.A.panels,L.topA,L.mA);
+    title('СТОРОНА Б (БОКОВАЯ) · ВИД СНАРУЖИ',L.titleB+10);
+    elevation(ctx,info.B.panels,L.topB,L.mB);
+  }else{
+    title('ПЯТИУГОЛЬНАЯ КАБИНА · ВИД СВЕРХУ',170);
+    planPenta(ctx,s.pe,L.x0,L.y0,L.p);
+    title('ВИД СНАРУЖИ: СЛЕВА СТЕКЛО А, СПРАВА СТЕКЛО Б',L.titleA+10);
+    elevation(ctx,L.pan,L.topA,L.mA);
+  }
+
+  ctx.strokeStyle='#999'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(50,footY-20); ctx.lineTo(W-50,footY-20); ctx.stroke();
+  ctx.fillStyle='#000'; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.font=`bold 36px ${FONT}`;
+  ctx.fillText('Клиент: '+(f.client||'—'),60,footY);
+  ctx.fillText('Адрес: '+(f.address||'—'),60,footY+50);
+  ctx.font=`34px ${FONT}`;
+  let ny=footY+110;
+  lines.forEach(l=>{ ctx.fillText(l,60,ny); ny+=44; });
+  ctx.fillStyle='#555'; ctx.font=`28px ${FONT}`;
+  ctx.fillText('Сплошная линия или дуга: открывание наружу. Пунктир: внутрь. Все размеры в мм.',60,ny+10);
+}
+
+/* ---------- Файлы и отправка ---------- */
+function fname(ext){
+  const c=(state.f.client||'zamer').replace(/[^A-Za-zА-Яа-я0-9]+/g,'_').slice(0,30)||'zamer';
+  return `Zamer_${c}_${Date.now()}.${ext}`;
+}
+const pngBlob = () => new Promise(r=>$('cv').toBlob(r,'image/png'));
+
+function pdfBlob(){
+  return new Promise(res=>{
+    const cv=$('cv');
+    cv.toBlob(async blob=>{
+      const jpg=new Uint8Array(await blob.arrayBuffer());
+      const cw=cv.width, ch=cv.height;
+      const PW=595.28, PH=841.89, M=24;
+      const sc=Math.min((PW-2*M)/cw,(PH-2*M)/ch);
+      const w=cw*sc, h=ch*sc, x=(PW-w)/2, y=PH-M-h;
+      const enc=new TextEncoder(), parts=[], offs=[]; let len=0;
+      const push=b=>{ if(typeof b==='string') b=enc.encode(b); parts.push(b); len+=b.length; };
+      push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+      const obj=(n,body)=>{ offs[n]=len; push(`${n} 0 obj\n${body}\nendobj\n`); };
+      obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+      obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+      const cs=`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+      obj(4,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+      offs[5]=len;
+      push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cw} /Height ${ch} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+      push(jpg); push('\nendstream\nendobj\n');
+      const xr=len; let t='xref\n0 6\n0000000000 65535 f \n';
+      for(let i=1;i<=5;i++) t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+      t+=`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      push(t);
+      res(new Blob(parts,{type:'application/pdf'}));
+    },'image/jpeg',0.93);
+  });
+}
+function download(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function okToSend(){
+  const info=compute();
+  if(!info.warn.length) return true;
+  return confirm('Есть предупреждения:\n\n'+info.warn.join('\n')+'\n\nВсё равно отправить?');
+}
+async function send(kind){
+  if(!okToSend()) return;
+  draw();
+  const blob = kind==='pdf' ? await pdfBlob() : await pngBlob();
+  const name = fname(kind==='pdf'?'pdf':'png');
+  try{
+    const file=new File([blob],name,{type:blob.type});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Замер — ' + brandInfo().name}); return;
+    }
+  }catch(err){ if(err && err.name==='AbortError') return; }
+  download(blob,name);
+}
+$('shareImg').addEventListener('click',()=>send('png'));
+
+window.__zamer = {state:()=>state, draw, pdfBlob};
+render(); draw();
+</script>
+</body>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</html>
