@@ -32,7 +32,7 @@ function updateKP(){
   const el = $('kpCalc');
   if(!el) return;
   const d = kpData();
-  el.innerHTML = 'Площадь стекла: <b>' + d.area.toFixed(2) + '</b> м² · Стекло: <b>' +
+  el.innerHTML = 'Площадь стекла: <b>' + d.area.toFixed(2) + '</b> м² · Закалённое стекло: <b>' +
     fmtMoney(d.area * d.price) + '</b> · Фурнитура: <b>' + fmtMoney(d.hw) +
     '</b> · Работа: <b>' + fmtMoney(d.work) + '</b><br>Итого: <b>' + fmtMoney(d.total) + '</b>';
 }
@@ -100,7 +100,7 @@ function makeKPDoc(){
     ...(addr ? [['Адрес', addr]] : []),
     ['Тип кабины', TYPE_N[s.type] + ', ' + SYS_N[s.system]],
     ['Размеры стёкол', sizesTxt],
-    ['Стекло', s.f.thick + ' мм, ' + String(s.f.gcolor).toLowerCase()],
+    ['Закалённое стекло', s.f.thick + ' мм, ' + String(s.f.gcolor).toLowerCase()],
     ['Фурнитура', String(s.f.hcolor).toLowerCase() +
       (s.f.handle && s.f.handle !== 'Без ручки' ? ', ручка ' + String(s.f.handle).toLowerCase() : '')],
     ['Система', s.system === 'g' ? 'Система G' : 'Осевая'],
