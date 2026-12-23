@@ -1,6 +1,6 @@
 // Service worker для офлайн-работы приложения «Замер + КП».
 // Стратегия network-first: онлайн всегда берём свежие файлы, офлайн — из кэша.
-const CACHE = 'studioglass-kp-v3';
+const CACHE = 'studioglass-kp-v4';
 const ASSETS = [
   './',
   './index.html',
