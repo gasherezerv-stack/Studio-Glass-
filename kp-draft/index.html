@@ -126,9 +126,9 @@
   <div id="warn" class="warn hide"></div>
   <canvas id="cv" width="1600" height="900"></canvas>
 
-  <button class="cta" id="makeKP">СОЗДАТЬ КП (2 СТРАНИЦЫ)</button>
+  <button class="cta" id="makeKP">ОТПРАВИТЬ КП (PDF)</button>
   <button class="cta" id="shareImg">ОТПРАВИТЬ ЧЕРТЁЖ В ЦЕХ</button>
-  <div class="hint">Откроется меню «Поделиться» — выберите WhatsApp и чат. На компьютере файл скачается в «Загрузки».</div>
+  <div class="hint" id="statusMsg">КП: PDF → меню «Поделиться» → WhatsApp → чат/номер. Чертёж: PNG в цех. На компьютере файл скачается в «Загрузки».</div>
 </div>
 
 <script src="brands.js"></script>
@@ -908,6 +908,8 @@ async function send(kind){
     }
   }catch(err){ if(err && err.name==='AbortError') return; }
   download(blob,name);
+  const st=document.getElementById('statusMsg');
+  if(st) st.textContent = kind==='png' ? 'Чертёж сохранён в «Загрузки». Отправьте PNG в цех.' : 'PDF сохранён в «Загрузки».';
 }
 $('shareImg').addEventListener('click',()=>send('png'));
 
