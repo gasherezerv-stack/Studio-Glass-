@@ -208,7 +208,7 @@ try{
   }
 }catch(e){}
 if(!HCOLORS.includes(state.f.hcolor)){
-  state.f.hcolor = state.f.hcolor === 'Черный матовый' ? 'Черный' : (state.f.hcolor === 'Латунь' ? 'Золото' : 'Черный');
+  state.f.hcolor = state.f.hcolor === 'Латунь' ? 'Золото' : 'Черный';
 }
 if(!(state.f.gcolor in GLASS_PRICE)) state.f.gcolor = 'Прозрачное';
 applyGlassPrice();
