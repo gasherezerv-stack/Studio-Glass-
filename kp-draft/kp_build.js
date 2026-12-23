@@ -236,13 +236,17 @@ async function buildKP(){
   try {
     const file = new File([blob], fileName, { type:'application/pdf' });
     if(navigator.canShare && navigator.canShare({ files:[file] })){
-      await navigator.share({ files:[file], title:'Коммерческое предложение', text:'Коммерческое предложение ' + B.name });
+      await navigator.share({ files:[file], title:'Коммерческое предложение — ' + B.name });
+      const st = document.getElementById('statusMsg');
+      if(st) st.textContent = 'PDF готов. В меню «Поделиться» выберите WhatsApp и чат/номер.';
       return;
     }
   } catch (err) {
     if(err && err.name === 'AbortError') return;
   }
   doc.save(fileName);
+  const st2 = document.getElementById('statusMsg');
+  if(st2) st2.textContent = 'PDF сохранён в «Загрузки». Откройте WhatsApp и прикрепите файл.';
 }
 
 function syncBrandUi(){
