@@ -101,7 +101,7 @@
   <div class="grid2">
     <div><label>Толщина, мм</label>
       <select id="thick"><option>8</option><option>9</option></select></div>
-    <div><label>Стекло</label>
+    <div><label>Закалённое стекло (цвет)</label>
       <select id="gcolor"><option>Прозрачное</option><option>Матовое</option><option>Рифлёное</option><option>Бронза</option><option>Графит</option><option>Матовые полосы</option></select></div>
   </div>
   <div class="grid2">
@@ -714,7 +714,7 @@ const HINGE_N = {L:'слева',R:'справа'}, DIR_N = {out:'наружу',i
 function footerLines(info){
   const s=state, f=s.f, out=[];
   out.push(`${TYPE_N[s.type]}, ${SYS_N[s.system]}. Высота от поддона: ${s.H} мм.`);
-  out.push(`Стекло: ${f.thick} мм закалённое, ${f.gcolor.toLowerCase()}. Фурнитура: ${f.hcolor.toLowerCase()}. Ручка: ${f.handle.toLowerCase()}.`);
+  out.push(`Закалённое стекло: ${f.thick} мм, ${f.gcolor.toLowerCase()}. Фурнитура: ${f.hcolor.toLowerCase()}. Ручка: ${f.handle.toLowerCase()}.`);
   if(s.system==='frameless'){
     out.push(`Штанги: ${BARS_N[s.bars]}.`);
     if(s.bars!=='none') out.push('Петли двери закреплены на верхней и нижней штангах; стекло крепится к штангам зажимами.');
