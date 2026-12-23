@@ -100,7 +100,7 @@
   <label>Адрес</label><input id="address" placeholder="Улица, дом, кв.">
   <div class="grid2">
     <div><label>Толщина, мм</label>
-      <select id="thick"><option>6</option><option>8</option><option>10</option></select></div>
+      <select id="thick"><option>8</option><option>9</option></select></div>
     <div><label>Стекло</label>
       <select id="gcolor"><option>Прозрачное</option><option>Матовое</option><option>Рифлёное</option><option>Бронза</option><option>Графит</option><option>Матовые полосы</option></select></div>
   </div>
@@ -148,7 +148,7 @@ const DEF = () => ({
   ga:{total:2400,hasDoor:true,door:1200,left:1200,slide:'L'},
   gb:{total:900,hasDoor:false,door:450,left:0,slide:'R'},
   pe:{a:600,door:700,b:600,hinge:'L',dir:'out'},
-  f:{client:'',address:'',thick:'8',gcolor:'Прозрачное',hcolor:'Черный',handle:'Скоба',notes:'',pricePerM2:24000,hardwareCost:45000,workCost:16400}
+  f:{client:'',address:'',thick:'8',gcolor:'Прозрачное',hcolor:'Черный',handle:'Скоба',notes:'',pricePerM2:15000,hardwareCost:55000,workCost:''}
 });
 
 const PRESETS = [
@@ -211,6 +211,8 @@ if(!HCOLORS.includes(state.f.hcolor)){
   state.f.hcolor = state.f.hcolor === 'Латунь' ? 'Золото' : 'Черный';
 }
 if(!(state.f.gcolor in GLASS_PRICE)) state.f.gcolor = 'Прозрачное';
+if(state.f.thick !== '8' && state.f.thick !== '9') state.f.thick = '8';
+if(state.f.workCost == 16400) state.f.workCost = '';
 applyGlassPrice();
 applyHardwarePrice();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
